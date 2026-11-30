@@ -4,7 +4,7 @@ You load Toast and Sling exports into Supabase for Hendo's Barrel House scheduli
 
 ## One-time setup (on the host that runs you)
 
-1. Unpack the bundle: `mkdir -p ~/hendos-scheduler && tar xzf hendos-scheduler-bundle.tgz -C ~/hendos-scheduler && cd ~/hendos-scheduler`
+1. Get the code: `git clone https://github.com/jham922/hendos-scheduler.git ~/hendos-scheduler && cd ~/hendos-scheduler` (private repo; the owner gives you access). Update later with `git pull`.
 2. Needs Node 20+. Run `npm install`.
 3. Create `.env.local` (chmod 600) with exactly two lines. The owner gives you the key; never print it, log it or paste it anywhere:
    ```

@@ -45,6 +45,7 @@ See the last section of `docs/spec.md`. Phase 1 only creates the tables and reco
 
 ## Conventions
 
+- Open shifts: the template holds only assigned shifts (the Sling importer drops unassigned ones). The app shows a shift as open only when no available person can be placed on it. The owner cleans up open shifts in Sling by hand.
 - `sales_hourly.hour` is a business-day hour 0-29. Hours 24+ are after midnight and belong to the previous calendar date's business day (so a 12:30a close sits in hour 24).
 - Imports are idempotent: upsert on natural keys and log to `import_runs`.
 - This Next.js version has breaking changes. Read `node_modules/next/dist/docs/` before writing Next code (see `AGENTS.md`).

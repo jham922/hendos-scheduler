@@ -146,7 +146,8 @@ export type SlingTarget = "template" | "past";
 
 /**
  * Loads one Sling grid. "template" replaces the schedule template with the
- * week's shifts (by weekday). "past" replaces the published shifts for the
+ * week's assigned shifts (by weekday); unassigned shifts are not kept, because
+ * the app only shows a shift as open when nobody can be placed on it. "past" replaces the published shifts for the
  * dates in the file. Availability and approved time off are loaded either way.
  * Shifts, availability and time off for names that match no Toast employee are
  * skipped and reported; pass `aliases` (Sling name -> Toast GUID) to fix them.
@@ -205,8 +206,10 @@ export async function loadSlingGrid(
 
   // Shifts.
   const skippedShifts = grid.shifts.filter((s) => s.employee && !ignored.has(s.employee) && !idByName.has(s.employee)).length;
+  const droppedOpen = target === "template" ? grid.shifts.filter((s) => !s.employee).length : 0;
+  if (droppedOpen) notes.push(`${droppedOpen} unassigned shifts left out of the template`);
   const shiftRows = grid.shifts
-    .filter((s) => !s.employee || idByName.has(s.employee))
+    .filter((s) => (target === "template" ? !!s.employee : true) && (!s.employee || idByName.has(s.employee)))
     .map((s) => ({
       shift: s.shift,
       start_min: s.start_min,

@@ -44,7 +44,7 @@ export type HourForecast = {
   trendWeight: number | null;
   lastYearWeight: number | null;
   forecast: number | null;
-  /** Set when one source is far above or below the other. The forecast is not changed. */
+  /** Set when one source is far above or below the other. The forecast then uses the 4-week trend alone. */
   flag: string | null;
 };
 
@@ -90,6 +90,10 @@ export function forecastHour(sales: SalesLookup, date: string, hour: number): Ho
       hi - lo >= OUTLIER_MIN_GAP && hi >= OUTLIER_RATIO * lo
         ? `${big} ($${hi.toFixed(0)}) is ${lo > 0 ? (hi / lo).toFixed(1) + "x" : "far above"} ${small} ($${lo.toFixed(0)}), check for an event`
         : null;
+    // A flagged hour falls back to the 4-week trend alone.
+    if (flag) {
+      return { ...base, flag, trendValue, lastYearValue, trendWeight: 1, lastYearWeight: 0, forecast: trendValue };
+    }
     return {
       ...base,
       flag,

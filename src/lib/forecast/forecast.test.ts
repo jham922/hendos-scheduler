@@ -44,10 +44,11 @@ describe("forecastHour", () => {
       ["2026-02-28", 19, 1000],
       ["2026-02-21", 19, 1000],
       ["2026-02-14", 19, 1000],
-      ["2025-03-14", 19, 2000],
+      ["2025-03-14", 19, 1800],
     ]);
     const f = forecastHour(sales, "2026-03-14", 19);
-    expect(f.forecast).toBeCloseTo(0.65 * 1000 + 0.35 * 2000);
+    expect(f.flag).toBeNull();
+    expect(f.forecast).toBeCloseTo(0.65 * 1000 + 0.35 * 1800);
   });
 
   it("blends 15/85 on a holiday, matching Mother's Day to last year's Mother's Day", () => {
@@ -136,13 +137,14 @@ describe("missing hours and unusual sources", () => {
     expect(f.forecast).toBeCloseTo(0.65 * 100);
   });
 
-  it("flags a source far above the other without changing the forecast", () => {
+  it("flags a source far above the other and falls back to the 4-week trend", () => {
     const m: SalesLookup = new Map();
     day(m, "2026-03-07", { 18: 3000 });
     day(m, "2025-03-14", { 18: 8000 });
     const f = forecastHour(m, "2026-03-14", 18);
     expect(f.flag).toMatch(/last year \(\$8000\) is 2\.7x the 4-week trend \(\$3000\)/);
-    expect(f.forecast).toBeCloseTo(0.65 * 3000 + 0.35 * 8000);
+    expect(f.forecast).toBe(3000);
+    expect(f.lastYearWeight).toBe(0);
   });
 
   it("does not flag small differences or small dollar gaps", () => {

@@ -14,7 +14,7 @@ Stack: Next.js, Supabase, Vercel. An agent exports Toast sales by hour and Sling
 - Closed Thanksgiving and Christmas Day: no forecast, no schedule.
 - Minimums per shift come first. Minimums beat the labor cap (flag the shift).
 - Labor cap: phase 1 front of house under 15% of the shift's forecasted revenue (25% for all hourly labor once the kitchen is added). Base wages only. Chefs and managers excluded.
-- Forecast: standard day 65% four week same-weekday trend + 35% same date last year. Holiday 15% / 85%. Moving holidays match the same holiday last year.
+- Forecast: standard day 65% four week same-weekday trend + 35% same date last year, matched by weekday: the same weekday nearest the same calendar date (Friday 2026-11-06 compares with Friday 2025-11-07). Holiday 15% / 85%. Moving holidays match the same holiday last year.
 - Rule priority: closed/availability/time off > CA labor law > minimums > one shift per day > custom guidelines > labor cap > schedule consistency.
 - Custom guidelines are how managers adjust for special events (fight nights, concerts). No special-event weighting in the forecast.
 

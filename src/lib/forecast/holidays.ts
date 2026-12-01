@@ -118,7 +118,8 @@ export function addDays(date: string, days: number): string {
 
 /**
  * The date last year to compare against: the same holiday's date last year for
- * a holiday (so moving holidays line up), else the same calendar date.
+ * a holiday (so moving holidays line up), else the same weekday nearest the same
+ * calendar date (Friday 2026-11-06 compares with Friday 2025-11-07).
  */
 export function lastYearDate(date: string): string {
   const holiday = holidayOn(date);
@@ -127,5 +128,8 @@ export function lastYearDate(date: string): string {
   const [, m, d] = date.split("-");
   // Feb 29 has no match in a non-leap year; fall back to Feb 28.
   const leap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
-  return `${year}-${m}-${m === "02" && d === "29" && !leap ? "28" : d}`;
+  const sameDate = `${year}-${m}-${m === "02" && d === "29" && !leap ? "28" : d}`;
+  const weekday = (x: string) => new Date(`${x}T00:00:00Z`).getUTCDay();
+  const shift = ((weekday(date) - weekday(sameDate) + 3 + 7) % 7) - 3; // -3..3 days
+  return addDays(sameDate, shift);
 }

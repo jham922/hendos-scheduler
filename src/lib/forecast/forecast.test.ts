@@ -26,9 +26,11 @@ describe("holidays", () => {
     expect(lastYearDate("2026-04-05")).toBe("2025-04-20"); // Easter
   });
 
-  it("uses the same calendar date for standard days", () => {
-    expect(lastYearDate("2026-03-14")).toBe("2025-03-14");
-    expect(lastYearDate("2028-02-29")).toBe("2027-02-28");
+  it("uses the same weekday nearest the same date last year for standard days", () => {
+    expect(lastYearDate("2026-11-06")).toBe("2025-11-07"); // Friday -> Friday
+    expect(lastYearDate("2026-12-05")).toBe("2025-12-06"); // Saturday -> Saturday
+    expect(lastYearDate("2026-03-14")).toBe("2025-03-15");
+    expect(lastYearDate("2028-02-29")).toBe("2027-03-02"); // Tuesday, no Feb 29 last year
   });
 });
 
@@ -44,7 +46,7 @@ describe("forecastHour", () => {
       ["2026-02-28", 19, 1000],
       ["2026-02-21", 19, 1000],
       ["2026-02-14", 19, 1000],
-      ["2025-03-14", 19, 1800],
+      ["2025-03-15", 19, 1800],
     ]);
     const f = forecastHour(sales, "2026-03-14", 19);
     expect(f.flag).toBeNull();
@@ -81,7 +83,7 @@ describe("forecastHour", () => {
   });
 
   it("falls back to last year alone when there is no trend data", () => {
-    const sales = lookup([["2025-03-14", 19, 2000]]);
+    const sales = lookup([["2025-03-15", 19, 2000]]);
     expect(forecastHour(sales, "2026-03-14", 19).forecast).toBe(2000);
   });
 
@@ -131,7 +133,7 @@ describe("missing hours and unusual sources", () => {
   it("uses $0 for last year when that day is loaded without the hour", () => {
     const m: SalesLookup = new Map();
     day(m, "2026-03-07", { 12: 100 });
-    day(m, "2025-03-14", { 13: 50 });
+    day(m, "2025-03-15", { 13: 50 });
     const f = forecastHour(m, "2026-03-14", 12);
     expect(f.lastYearValue).toBe(0);
     expect(f.forecast).toBeCloseTo(0.65 * 100);
@@ -140,7 +142,7 @@ describe("missing hours and unusual sources", () => {
   it("flags a source far above the other and falls back to the 4-week trend", () => {
     const m: SalesLookup = new Map();
     day(m, "2026-03-07", { 18: 3000 });
-    day(m, "2025-03-14", { 18: 8000 });
+    day(m, "2025-03-15", { 18: 8000 });
     const f = forecastHour(m, "2026-03-14", 18);
     expect(f.flag).toMatch(/last year \(\$8000\) is 2\.7x the 4-week trend \(\$3000\)/);
     expect(f.forecast).toBe(3000);
@@ -150,7 +152,7 @@ describe("missing hours and unusual sources", () => {
   it("does not flag small differences or small dollar gaps", () => {
     const m: SalesLookup = new Map();
     day(m, "2026-03-07", { 18: 3000, 10: 20 });
-    day(m, "2025-03-14", { 18: 4000, 10: 200 });
+    day(m, "2025-03-15", { 18: 4000, 10: 200 });
     expect(forecastHour(m, "2026-03-14", 18).flag).toBeNull(); // gap $1000 but ratio 1.3
     expect(forecastHour(m, "2026-03-14", 10).flag).toBeNull(); // ratio 10 but gap $180
   });

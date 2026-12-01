@@ -32,7 +32,9 @@ Stack: Next.js, Supabase, Vercel. An agent exports Toast sales by hour and Sling
 2. Importers for Toast and Sling exports (`src/lib/importers`). Column mappings need the real sample files in `docs/samples`.
 3. Revenue forecast (`src/lib/forecast`), pure functions with tests (`npm test`).
 
-**Out of scope for now:** the scheduling engine, any UI, agent work, cooks and dishwashers, team member rankings (on hold until Jennifer says so).
+**Engine (started):** `src/lib/engine/propose.ts` is a pure function that proposes changes to the template for one week (closed days, availability and time off, positions, one shift per day, minimums, labor cap, weekly overtime, 7th day, close then open). `npm run propose -- <Monday>` prints the change list and flags, read only. Not yet handled: custom guidelines, learned staffing above minimums, meal and rest breaks, consecutive days across weeks.
+
+**Out of scope for now:** any UI, loading changes into Sling, cooks and dishwashers, team member rankings (on hold until Jennifer says so).
 
 ## Learning layer (history stored from day one, logic later)
 

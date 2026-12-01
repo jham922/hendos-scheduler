@@ -9,7 +9,8 @@
     "lint": "eslint",
     "test": "vitest run",
     "import": "node --env-file-if-exists=.env.local --import tsx scripts/import.ts",
-    "check": "node --env-file-if-exists=.env.local --import tsx scripts/check-connection.ts"
+    "check": "node --env-file-if-exists=.env.local --import tsx scripts/check-connection.ts",
+    "forecast": "node --env-file-if-exists=.env.local --import tsx scripts/forecast-check.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

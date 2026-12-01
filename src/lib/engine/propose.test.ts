@@ -157,4 +157,18 @@ describe("proposeChanges", () => {
     const r = proposeChanges(base({ people: [person(1, "Ann", [1])], template: [close, open] }));
     expect(r.flags.some((f) => f.kind === "close_then_open" && f.date === "2026-12-12")).toBe(true);
   });
+
+  it("with template availability, does not add someone who has no template shift that weekday", () => {
+    const r = proposeChanges(
+      base({
+        assumeTemplateAvailability: true,
+        people: [person(1, "Ann", [1]), person(2, "Bo", [1])],
+        template: [night(3, 1, 1)], // Ann works Wednesday only; Bo is not in the template at all
+        minimums: new Map([["1|night", 1]]),
+      }),
+    );
+    expect(r.changes.filter((c) => c.kind === "add")).toHaveLength(0);
+    expect(r.flags.some((f) => f.kind === "open_minimum" && f.date === "2026-12-08")).toBe(true); // Tuesday stays open
+    expect(r.flags.some((f) => f.kind === "open_minimum" && f.date === "2026-12-09")).toBe(false);
+  });
 });

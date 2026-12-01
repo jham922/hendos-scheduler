@@ -52,8 +52,13 @@ async function main() {
   for (const l of links) people.get(l.employee_id)?.positions.add(l.position_id);
   for (const w of wageRows) people.get(w.employee_id)?.wage.set(w.position_id, Number(w.hourly_rate)); // ordered by effective_from, so the latest wins
 
+  const assumeTemplate = avail.length === 0 && off.length === 0;
+  if (assumeTemplate) {
+    console.log("No Sling availability or time off is loaded for this week, so each person is assumed available only on the weekdays they work in the template.\n");
+  }
   const proposal = proposeChanges({
     weekStart,
+    assumeTemplateAvailability: assumeTemplate,
     positions: positions.map((p) => ({ id: p.id, name: p.name, isFoh: p.is_foh })),
     people: [...people.values()],
     template: template.map((t) => ({ weekday: t.weekday, shift: t.shift, startMin: t.start_min, endMin: t.end_min, positionId: t.position_id, employeeId: t.employee_id! })),

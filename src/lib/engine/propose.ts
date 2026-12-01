@@ -43,6 +43,12 @@ export type EngineInput = {
   timeOff: { employeeId: number; start: string; end: string }[];
   /** Forecast revenue for the hours between two minutes of a business day, or null if unknown. */
   revenue: (date: string, startMin: number, endMin: number) => number | null;
+  /**
+   * When Sling availability is not loaded, treat each person as available only on the
+   * weekdays they hold a template shift. Nobody else is known to be available, so
+   * a short minimum is flagged open instead of being filled from guesses.
+   */
+  assumeTemplateAvailability?: boolean;
   capPct?: number; // default 0.15
   maxWeekHours?: number; // default 40
 };
@@ -102,6 +108,8 @@ export function proposeChanges(input: EngineInput): Proposal {
   const people = new Map(input.people.map((p) => [p.id, p]));
   const posName = new Map(input.positions.map((p) => [p.id, p.name]));
   const foh = input.positions.filter((p) => p.isFoh).map((p) => p.id);
+  const templateDays = new Map<number, Set<number>>();
+  for (const t of input.template) templateDays.set(t.employeeId, (templateDays.get(t.employeeId) ?? new Set()).add(t.weekday));
   const def = (weekday: number, std: Std) => input.shiftDefs.find((d) => d.weekday === weekday && d.shift === std);
 
   const changes: (Omit<Change, "laborPctAfter"> & { std: Std })[] = [];
@@ -167,6 +175,7 @@ export function proposeChanges(input: EngineInput): Proposal {
               p.active &&
               !p.isManager &&
               p.positions.has(positionId) &&
+              (!input.assumeTemplateAvailability || templateDays.get(p.id)?.has(weekday)) &&
               !work.some((w) => w.employeeId === p.id && w.date === date) &&
               isAvailable(p.id, date, d.startMin, d.endMin) &&
               weekHours(p.id) + hours(d) <= maxHours &&

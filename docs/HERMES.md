@@ -23,7 +23,7 @@ You load Toast and Sling exports into Supabase for Hendo's Barrel House scheduli
 
 ## Weekly commands (run in the project folder)
 
-- Toast sales by hour, one business day at a time: `npm run import -- sales <file.csv> --date YYYY-MM-DD`. Hours after midnight (12:00 AM = hour 24) belong to the previous business day; the parser handles it.
+- Toast sales by hour, one business day at a time: `npm run import -- sales "<Time of day (totals).csv>" --date YYYY-MM-DD`. Source: Toast Sales summary > Download CSV gives a ZIP; unzip it and use the sheet "Time of day (totals).csv". The importer refuses a ZIP with a clear message. It prints the net sales total per date; compare it with Toast's day total. Hours after midnight (12:00 AM = hour 24) belong to the previous business day; the parser handles it.
 - Toast active employees: `npm run import -- employees <file.csv>`
 - Sling grid, current template: `npm run import -- sling <file.csv> --as template`
 - Sling grid, a published past week: `npm run import -- sling <file.csv> --as past`
@@ -36,14 +36,14 @@ For history, loop `sales` over each date, oldest first. Keep going past single-d
 
 ## Exports
 
-Log in to Toast and Sling in your own browser session and export the same reports as the samples (Sales by time, Active employees, Sling shifts grid). Do not save the exports inside the project folder's tracked files; keep them in a scratch folder.
+Log in to Toast and Sling in your own browser session. Reports: Toast Sales summary (ZIP, use "Time of day (totals).csv"), Toast active employees, Sling shifts grid. Do not save the exports inside the project folder's tracked files; keep them in a scratch folder.
 
 ## Sales trend test (Toast only, no Sling)
 
 Goal: prove you can pull Toast hourly sales and that the forecast reads them. Do not open or export anything from Sling.
 
 1. See what is missing: `npm run forecast -- 2026-12-05`. It lists the history dates needed and which are MISSING. It only reads.
-2. For each MISSING date, export Toast "Sales by time" (net sales by hour) for that one business day, same report as `docs/samples` describes, and run `npm run import -- sales <file.csv> --date YYYY-MM-DD`. Expected missing dates: 2026-11-28, 2026-11-14, 2026-11-07 and 2025-12-05. 2026-11-21 is already loaded.
+2. For each MISSING date, get Toast Sales summary > Download CSV for that one business day, unzip it, and run `npm run import -- sales "<path>/Time of day (totals).csv" --date YYYY-MM-DD`. Expected missing dates: 2026-11-28, 2026-11-14, 2026-11-07 and 2025-12-05. 2026-11-21 is already loaded.
 3. Run `npm run forecast -- 2026-12-05` again. All five dates should say loaded.
 4. Report back: for each date, the net sales total the import printed and the Toast report's own total for that day (they should match), any warnings or rejected rows, and the final forecast table with the day total.
 

@@ -24,6 +24,11 @@ async function main() {
   if (!url || !key) throw new Error("Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in .env.local");
   const db = createClient(url, key, { auth: { persistSession: false }, db: { schema: "scheduling" } });
   const text = readFileSync(file, "utf8");
+  if (file.toLowerCase().endsWith(".zip") || text.startsWith("PK")) {
+    throw new Error(
+      `${file} is a ZIP. Extract it first and import the sheet inside: for Toast Sales summary use "Time of day (totals).csv".`,
+    );
+  }
   const name = basename(file);
 
   let summary;

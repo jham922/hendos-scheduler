@@ -15,6 +15,22 @@ describe("parseToastSales", () => {
       [23, 577],
     ]);
   });
+  it("reads the Hour of day sheet (24h integers, lowercase 'Net sales')", () => {
+    const sheet = "Hour of day,Net sales,Total orders,Total guests\n16,1146.25,16,33\n21,335.40,6,16\n15,253.00,4,8\n0,130,9,10\n";
+    const { rows, rejected } = parseToastSales(sheet, "2026-11-28");
+    expect(rejected).toEqual([]);
+    expect(rows.map((r) => [r.hour, r.net_sales])).toEqual([
+      [16, 1146.25],
+      [21, 335.4],
+      [15, 253],
+      [24, 130],
+    ]);
+  });
+  it("rejects an Hour of day outside 0-23 and blank sales", () => {
+    const { rows, rejected } = parseToastSales("Hour of day,Net sales\n24,10\nx,5\n9,\n", "2026-11-28");
+    expect(rows).toEqual([]);
+    expect(rejected).toHaveLength(3);
+  });
   it("rejects rows when there is no business date", () => {
     expect(parseToastSales(csv).rejected).toHaveLength(4);
   });

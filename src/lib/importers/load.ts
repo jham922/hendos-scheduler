@@ -71,7 +71,13 @@ export async function loadSales(
   await inChunks(rows, async (chunk) =>
     ok(await db.from("sales_hourly").upsert(chunk, { onConflict: "business_date,hour" }), "sales_hourly"),
   );
-  const summary: LoadSummary = { source: "toast_sales", read: rows.length + rejected.length, upserted: rows.length, rejected, notes: [] };
+  const totals = new Map<string, { sum: number; hours: number }>();
+  for (const r of rows) {
+    const t = totals.get(r.business_date) ?? { sum: 0, hours: 0 };
+    totals.set(r.business_date, { sum: t.sum + r.net_sales, hours: t.hours + 1 });
+  }
+  const notes = [...totals].map(([d, t]) => `${d}: net sales $${t.sum.toFixed(2)} across ${t.hours} hours`);
+  const summary: LoadSummary = { source: "toast_sales", read: rows.length + rejected.length, upserted: rows.length, rejected, notes };
   await logRun(db, fileName, summary);
   return summary;
 }

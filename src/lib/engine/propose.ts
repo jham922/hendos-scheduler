@@ -49,6 +49,10 @@ export type EngineInput = {
    * a short minimum is flagged open instead of being filled from guesses.
    */
   assumeTemplateAvailability?: boolean;
+  /** Extra closed dates from the closed_dates table (date -> reason). Holidays that close the bar are built in. */
+  closedDates?: ReadonlyMap<string, string>;
+  /** A note about how a day's forecast was made (for example no last-year data). Becomes a flag on that day. */
+  forecastNote?: (date: string) => string | null;
   capPct?: number; // default 0.15
   maxWeekHours?: number; // default 40
 };
@@ -69,7 +73,7 @@ export type Change = {
 };
 
 export type Flag = {
-  kind: "open_minimum" | "over_cap" | "no_forecast" | "overtime" | "seventh_day" | "close_then_open";
+  kind: "open_minimum" | "over_cap" | "no_forecast" | "forecast_source" | "overtime" | "seventh_day" | "close_then_open";
   date: string;
   shift?: Std;
   detail: string;
@@ -138,13 +142,15 @@ export function proposeChanges(input: EngineInput): Proposal {
     removedSlots.push({ date: w.date, positionId: w.positionId, shift: w.shift, employeeId: w.employeeId });
   };
 
+  const closedOn = (d: string) => isClosed(d) || !!input.closedDates?.has(d);
+
   // ---- 2. Closed days, availability and time off, positions, one shift per day.
   const kept: Work[] = [];
   const workingOn = (id: number, date: string) => kept.some((k) => k.employeeId === id && k.date === date);
   for (const w of work) {
     const p = people.get(w.employeeId);
     const holiday = holidayOn(w.date);
-    if (isClosed(w.date)) remove(w, `Closed for ${holiday}`);
+    if (closedOn(w.date)) remove(w, `Closed for ${holiday ?? input.closedDates?.get(w.date) ?? "the day"}`);
     else if (!p || !p.active || p.isManager) remove(w, `${nameOf(w.employeeId)} is not an active hourly employee`);
     else if (!p.positions.has(w.positionId)) remove(w, `${p.name} is not classified as ${posName.get(w.positionId)} in Sling`);
     else if (!isAvailable(w.employeeId, w.date, w.startMin, w.endMin)) remove(w, `${p.name} is unavailable or on approved time off`);
@@ -162,7 +168,7 @@ export function proposeChanges(input: EngineInput): Proposal {
 
   // ---- 3. Minimums, in date order. Fill from available, qualified people only.
   for (const date of dates) {
-    if (isClosed(date)) continue;
+    if (closedOn(date)) continue;
     const weekday = weekdayOf(date);
     for (const std of ["day", "night"] as Std[]) {
       const d = def(weekday, std);
@@ -242,7 +248,9 @@ export function proposeChanges(input: EngineInput): Proposal {
   };
   const labor: ShiftLabor[] = [];
   for (const date of dates) {
-    if (isClosed(date)) continue;
+    if (closedOn(date)) continue;
+    const note = input.forecastNote?.(date);
+    if (note) flags.push({ kind: "forecast_source", date, detail: note });
     for (const std of ["day", "night"] as Std[]) {
       const d = def(weekdayOf(date), std);
       if (!d) continue;

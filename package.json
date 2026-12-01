@@ -12,7 +12,8 @@
     "check": "node --env-file-if-exists=.env.local --import tsx scripts/check-connection.ts",
     "forecast": "node --env-file-if-exists=.env.local --import tsx scripts/forecast-check.ts",
     "propose": "node --env-file-if-exists=.env.local --import tsx scripts/propose.ts",
-    "needs": "node --env-file-if-exists=.env.local --import tsx scripts/needs.ts"
+    "needs": "node --env-file-if-exists=.env.local --import tsx scripts/needs.ts",
+    "closed": "node --env-file-if-exists=.env.local --import tsx scripts/closed.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",

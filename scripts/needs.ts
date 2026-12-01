@@ -15,10 +15,13 @@ async function main() {
   const needed = [...new Set(dates.flatMap((d) => [1, 2, 3, 4].map((w) => addDays(d, -7 * w)).concat(lastYearDate(d))))].sort();
   const { data, error } = await db.from("sales_hourly").select("business_date").in("business_date", needed);
   if (error) throw new Error(error.message);
+  const rec = await db.from("closed_dates").select("date").in("date", needed);
+  if (rec.error) throw new Error(rec.error.message);
+  const recorded = new Set((rec.data ?? []).map((r) => r.date));
   const loaded = new Set((data ?? []).map((r) => r.business_date));
   const missing = needed.filter((d) => !loaded.has(d));
-  const closed = missing.filter((d) => isClosed(d));
-  const toPull = missing.filter((d) => !isClosed(d));
+  const closed = missing.filter((d) => isClosed(d) || recorded.has(d));
+  const toPull = missing.filter((d) => !isClosed(d) && !recorded.has(d));
 
   const avail = await db.from("availability").select("date", { count: "exact", head: true }).gte("date", weekStart).lte("date", addDays(weekStart, 6));
   console.log(`Week of ${weekStart}: ${needed.length} sales days needed, ${loaded.size} loaded, ${toPull.length} to pull.`);

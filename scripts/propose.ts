@@ -4,7 +4,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { writeFileSync } from "node:fs";
 import { proposeChanges, type Person } from "../src/lib/engine/propose";
-import { salesKey, shiftRevenue, type SalesLookup } from "../src/lib/forecast/forecast";
+import { lastYearStatus, markClosed, salesKey, shiftRevenue, type SalesLookup } from "../src/lib/forecast/forecast";
 import { addDays, lastYearDate } from "../src/lib/forecast/holidays";
 
 const tm = (m: number) => {
@@ -32,7 +32,7 @@ async function main() {
   const weekEnd = dates[6];
   const salesDates = [...new Set(dates.flatMap((d) => [1, 2, 3, 4].map((w) => addDays(d, -7 * w)).concat(lastYearDate(d))))];
 
-  const [positions, employees, links, wageRows, template, defs, mins, avail, off, sales] = await Promise.all([
+  const [positions, employees, links, wageRows, template, defs, mins, avail, off, sales, closedRows] = await Promise.all([
     get(db.from("positions").select("id,name,is_foh")),
     get(db.from("employees").select("id,first_name,last_name,active,is_manager")),
     get(db.from("employee_positions").select("employee_id,position_id")),
@@ -43,9 +43,12 @@ async function main() {
     get(db.from("availability").select("employee_id,date,start_min,end_min").gte("date", weekStart).lte("date", weekEnd)),
     get(db.from("time_off").select("employee_id,start_date,end_date").lte("start_date", weekEnd).gte("end_date", weekStart)),
     get(db.from("sales_hourly").select("business_date,hour,net_sales").in("business_date", salesDates)),
+    get(db.from("closed_dates").select("date,reason")),
   ]);
 
   const lookup: SalesLookup = new Map(sales.map((r) => [salesKey(r.business_date, r.hour), Number(r.net_sales)]));
+  markClosed(lookup, closedRows.map((c) => c.date));
+  const closedDates = new Map<string, string>(closedRows.map((c) => [c.date, c.reason]));
   const people = new Map<number, Person>(
     employees.map((e) => [e.id, { id: e.id, name: `${e.first_name} ${e.last_name}`, active: e.active, isManager: e.is_manager, positions: new Set<number>(), wage: new Map() }]),
   );
@@ -66,6 +69,14 @@ async function main() {
     minimums: new Map(mins.filter((m) => m.shift !== "mid").map((m) => [`${m.position_id}|${m.shift}`, m.minimum])),
     unavailable: avail.map((a) => ({ employeeId: a.employee_id, date: a.date, startMin: a.start_min, endMin: a.end_min })),
     timeOff: off.map((t) => ({ employeeId: t.employee_id, start: t.start_date, end: t.end_date })),
+    closedDates,
+    forecastNote: (date) => {
+      const s = lastYearStatus(lookup, date);
+      const ly = lastYearDate(date);
+      if (s === "closed") return `Closed last year (${ly}${closedDates.get(ly) ? `, ${closedDates.get(ly)}` : ""}), so the forecast uses the 4-week trend alone`;
+      if (s === "missing") return `No sales loaded for last year's matching day (${ly}), so the forecast uses the 4-week trend alone. Load it, or record it with "npm run closed" if the bar was closed`;
+      return null;
+    },
     revenue: (date, a, b) => shiftRevenue(lookup, date, a, b),
   });
 

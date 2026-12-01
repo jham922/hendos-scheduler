@@ -58,3 +58,7 @@ The scheduling engine is being tested on the week of 2026-11-23 (Thanksgiving we
 **Part B: Sling availability and time off (read-only export).** Export the Sling shifts grid for the week 2026-11-23 to 2026-11-29 only. Do not edit, create, move or publish anything in Sling. Then run `npm run import -- sling <file.csv> --as past`. This loads the published shifts, availability and approved time off for those dates into our database only. Report warnings and any Sling names that did not match an employee.
 
 **Then:** run `npm run propose -- 2026-11-23` and report the full output.
+
+## Closed days
+
+If a sales day you need has no export because the bar was closed (Toast shows nothing for it), do not leave it missing. Record it: `npm run closed -- add YYYY-MM-DD --reason "why"`. `npm run closed -- list` shows what is recorded. Ask the owner if you are not sure it was a closure.

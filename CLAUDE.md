@@ -22,6 +22,7 @@ Stack: Next.js, Supabase, Vercel. An agent exports Toast sales by hour and Sling
 
 - Unusual hours: if the 4-week trend and last year differ by 2x and $1,000 or more, the hour is flagged and the forecast uses the trend alone. Neighbouring hours that differ in the same direction by 1.5x and $500 or more, and connect to a flagged hour, are flagged as part of the run. Holidays are not flagged. Thresholds live in `src/lib/forecast/forecast.ts`.
 - Missing hours: Toast omits hours with no sales, so on a loaded day a missing hour is $0.
+- Closed dates: an empty day in the Toast history is ambiguous (closed or not loaded). Record closures in `scheduling.closed_dates` (`npm run closed -- add 2025-11-25 --reason "..."`). A date closed last year is not a last-year source (trend alone, with a visible note); a closed week inside the 4-week trend counts as $0; a closed target date gets no forecast and no schedule. When last year is simply not loaded, the forecast also uses the trend alone, says so, and the engine flags the day (`forecast_source`).
 - No same-date-last-year data: use the 4 week trend alone. No trend data: use last year alone. Neither: no forecast.
 - Unusual days (closures, one-off events) are included in the 4 week trend.
 - Special events use the standard weights; managers adjust through custom guidelines.

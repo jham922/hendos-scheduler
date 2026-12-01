@@ -22,6 +22,7 @@ describe("phase 1 migration", () => {
     await db.exec(readFileSync("supabase/migrations/20261129000000_phase1_schema.sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/20261129000100_learning_history.sql", "utf8"));
     await db.exec(readFileSync("supabase/migrations/20261201000000_mid_shift.sql", "utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261201000100_closed_dates.sql", "utf8"));
     await db.exec("set search_path = scheduling");
     const mins = await db.query<{ position: string; shift: string; minimum: number }>(
       "select p.name as position, m.shift, m.minimum from staffing_minimums m join positions p on p.id = m.position_id",

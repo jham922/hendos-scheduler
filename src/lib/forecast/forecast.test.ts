@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecastHour, salesKey, shiftRevenue, type SalesLookup } from "./forecast";
+import { forecastHour, isClosedDay, markClosed, salesKey, shiftRevenue, type SalesLookup } from "./forecast";
 import { addDays, holidayDate, holidayOn, isClosed, lastYearDate } from "./holidays";
 
 describe("holidays", () => {
@@ -194,5 +194,47 @@ describe("runs of unusual hours", () => {
     const m = setup({ 18: 1000 }, { 18: 5000 }, "2026-12-24");
     m.set(salesKey("2026-12-17", 18), 1000);
     expect(forecastHour(m, "2026-12-24", 18).flag).toBeNull();
+  });
+});
+
+describe("closed days and last-year status", () => {
+  const day = (date: string, v: number) => [10, 11].map((h) => [salesKey(date, h), v] as [string, number]);
+  // Tuesday 2026-03-17: trend weeks are 03-10, 03-03, 02-24, 02-17; last year is Tuesday 2025-03-18.
+  const trend = [...day("2026-03-10", 400), ...day("2026-03-03", 400), ...day("2026-02-24", 400), ...day("2026-02-17", 400)];
+
+  it("says last year was never loaded and uses the trend alone", () => {
+    const s: SalesLookup = new Map(trend);
+    const f = forecastHour(s, "2026-03-17", 10);
+    expect(f.lastYearStatus).toBe("missing");
+    expect(f.forecast).toBe(400);
+  });
+
+  it("says last year was closed when the date is marked closed, and uses the trend alone", () => {
+    const s: SalesLookup = new Map(trend);
+    markClosed(s, ["2025-03-18"]);
+    const f = forecastHour(s, "2026-03-17", 10);
+    expect(f.lastYearStatus).toBe("closed");
+    expect(f.lastYearValue).toBeNull();
+    expect(f.forecast).toBe(400);
+    expect(f.flag).toBeNull();
+  });
+
+  it("uses last year when it has sales", () => {
+    const s: SalesLookup = new Map([...trend, ...day("2025-03-18", 800)]);
+    expect(forecastHour(s, "2026-03-17", 10).lastYearStatus).toBe("used");
+  });
+
+  it("treats a marked date as closed for the forecast and for shift revenue", () => {
+    const s: SalesLookup = new Map(trend);
+    markClosed(s, ["2026-03-17"]);
+    expect(forecastHour(s, "2026-03-17", 10).closed).toBe(true);
+    expect(shiftRevenue(s, "2026-03-17", 600, 720)).toBeNull();
+    expect(isClosedDay(s, "2026-03-17")).toBe(true);
+  });
+
+  it("counts a closed week in the 4-week trend as $0 (unusual days stay in the trend)", () => {
+    const s: SalesLookup = new Map(trend.filter(([k]) => !k.startsWith("2026-03-10")));
+    markClosed(s, ["2026-03-10"]);
+    expect(forecastHour(s, "2026-03-17", 10).trendValue).toBe(300);
   });
 });

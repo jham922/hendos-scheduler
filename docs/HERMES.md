@@ -48,3 +48,13 @@ Goal: prove you can pull Toast hourly sales and that the forecast reads them. Do
 4. Report back: for each date, the net sales total the import printed and the Toast report's own total for that day (they should match), any warnings or rejected rows, and the final forecast table with the day total.
 
 If an export is not the expected shape, stop and report what you see. Do not edit the importer or the database by hand.
+
+## Test week data pull (November 23-29, 2026)
+
+The scheduling engine is being tested on the week of 2026-11-23 (Thanksgiving week). It needs history and availability for that week.
+
+**Part A: Toast sales history (read-only exports).** Run `npm run needs -- 2026-11-23`. It lists the business days still missing (27 as of writing; closed days are already skipped). For each date, get Toast Sales summary > Download CSV, unzip, and run `npm run import -- sales "<path>/Time of day (totals).csv" --date YYYY-MM-DD`. Do them oldest first. Keep going if one fails and list the failures at the end. For every date, compare the printed net sales total with Toast's own day total and report any that differ. Run `npm run needs -- 2026-11-23` again at the end; it should list nothing.
+
+**Part B: Sling availability and time off (read-only export).** Export the Sling shifts grid for the week 2026-11-23 to 2026-11-29 only. Do not edit, create, move or publish anything in Sling. Then run `npm run import -- sling <file.csv> --as past`. This loads the published shifts, availability and approved time off for those dates into our database only. Report warnings and any Sling names that did not match an employee.
+
+**Then:** run `npm run propose -- 2026-11-23` and report the full output.

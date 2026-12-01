@@ -30,6 +30,13 @@ export function hourSales(sales: SalesLookup, date: string, hour: number): numbe
 /** One source this many times the other (and this far apart in dollars) is flagged as unusual. */
 export const OUTLIER_RATIO = 2;
 export const OUTLIER_MIN_GAP = 1000;
+/**
+ * An unusual hour is rarely alone: an event lifts the whole evening. A hour that is
+ * this much above (or below) the other source in the same direction, and touches a
+ * flagged hour through a run of such hours, is flagged with it.
+ */
+export const RUN_RATIO = 1.5;
+export const RUN_MIN_GAP = 500;
 
 export const STANDARD_WEIGHTS = { trend: 0.65, lastYear: 0.35 };
 export const HOLIDAY_WEIGHTS = { trend: 0.15, lastYear: 0.85 };
@@ -61,6 +68,48 @@ export function fourWeekTrend(sales: SalesLookup, date: string, hour: number): n
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
 }
 
+type Gap = { trend: number; lastYear: number; dir: 1 | -1; strict: boolean; soft: boolean };
+
+/** How far apart the two sources are for an hour, or null if either is missing. */
+function sourceGap(sales: SalesLookup, date: string, hour: number): Gap | null {
+  const trend = fourWeekTrend(sales, date, hour);
+  const lastYear = hourSales(sales, lastYearDate(date), hour);
+  if (trend === null || lastYear === null) return null;
+  const hi = Math.max(trend, lastYear);
+  const lo = Math.min(trend, lastYear);
+  return {
+    trend,
+    lastYear,
+    dir: lastYear > trend ? 1 : -1,
+    strict: hi - lo >= OUTLIER_MIN_GAP && hi >= OUTLIER_RATIO * lo,
+    soft: hi - lo >= RUN_MIN_GAP && hi >= RUN_RATIO * lo,
+  };
+}
+
+/** Flag text for an hour that is unusual itself or sits in a run of unusual hours, else null. */
+function hourFlag(sales: SalesLookup, date: string, hour: number): string | null {
+  const g = sourceGap(sales, date, hour);
+  if (!g || !g.soft) return null;
+  const same = (h: number) => {
+    const x = sourceGap(sales, date, h);
+    return x !== null && x.soft && x.dir === g.dir ? x : null;
+  };
+  let hasStrict = g.strict;
+  for (const step of [-1, 1]) {
+    for (let h = hour + step; h >= 0 && h < 30; h += step) {
+      const x = same(h);
+      if (!x) break;
+      if (x.strict) hasStrict = true;
+    }
+  }
+  if (!hasStrict) return null;
+  const [big, small] = g.dir === 1 ? ["last year", "the 4-week trend"] : ["the 4-week trend", "last year"];
+  const hi = Math.max(g.trend, g.lastYear);
+  const lo = Math.min(g.trend, g.lastYear);
+  const ratio = lo > 0 ? `${(hi / lo).toFixed(1)}x` : "far above";
+  return `${big} ($${hi.toFixed(0)}) is ${ratio} ${small} ($${lo.toFixed(0)})${g.strict ? "" : ", part of an unusual run"}, check for an event`;
+}
+
 export function forecastHour(sales: SalesLookup, date: string, hour: number): HourForecast {
   const base = {
     date,
@@ -83,13 +132,8 @@ export function forecastHour(sales: SalesLookup, date: string, hour: number): Ho
 
   // If one source is missing, the other carries the full weight.
   if (trendValue !== null && lastYearValue !== null) {
-    const hi = Math.max(trendValue, lastYearValue);
-    const lo = Math.min(trendValue, lastYearValue);
-    const [big, small] = lastYearValue > trendValue ? ["last year", "the 4-week trend"] : ["the 4-week trend", "last year"];
-    const flag =
-      hi - lo >= OUTLIER_MIN_GAP && hi >= OUTLIER_RATIO * lo
-        ? `${big} ($${hi.toFixed(0)}) is ${lo > 0 ? (hi / lo).toFixed(1) + "x" : "far above"} ${small} ($${lo.toFixed(0)}), check for an event`
-        : null;
+    // Holidays lean on last year by design, so they are not flagged.
+    const flag = base.isHoliday ? null : hourFlag(sales, date, hour);
     // A flagged hour falls back to the 4-week trend alone.
     if (flag) {
       return { ...base, flag, trendValue, lastYearValue, trendWeight: 1, lastYearWeight: 0, forecast: trendValue };

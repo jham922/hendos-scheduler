@@ -157,3 +157,42 @@ describe("missing hours and unusual sources", () => {
     expect(forecastHour(m, "2026-03-14", 10).flag).toBeNull(); // ratio 10 but gap $180
   });
 });
+
+describe("runs of unusual hours", () => {
+  // Saturday 2026-03-14; one trend week (03-07) and last year's Saturday (2025-03-15)
+  const setup = (trend: Record<number, number>, ly: Record<number, number>, date = "2026-03-14") => {
+    const m: SalesLookup = new Map();
+    Object.entries(trend).forEach(([h, v]) => m.set(salesKey("2026-03-07", Number(h)), v));
+    Object.entries(ly).forEach(([h, v]) => m.set(salesKey(lastYearDate(date), Number(h)), v));
+    return m;
+  };
+
+  it("flags neighbouring hours that are high in the same direction as a flagged hour", () => {
+    const m = setup({ 17: 3500, 18: 3300, 19: 2400 }, { 17: 6000, 18: 5500, 19: 5500 });
+    expect(forecastHour(m, "2026-03-14", 19).flag).not.toBeNull(); // 2.3x
+    for (const h of [17, 18]) {
+      const f = forecastHour(m, "2026-03-14", h);
+      expect(f.flag).toMatch(/part of an unusual run/);
+      expect(f.forecast).toBe(h === 17 ? 3500 : 3300);
+    }
+  });
+
+  it("does not flag soft hours that never touch a flagged hour", () => {
+    const m = setup({ 17: 3500, 18: 3300 }, { 17: 6000, 18: 5500 });
+    expect(forecastHour(m, "2026-03-14", 17).flag).toBeNull(); // 1.7x only
+    expect(forecastHour(m, "2026-03-14", 18).forecast).toBeCloseTo(0.65 * 3300 + 0.35 * 5500);
+  });
+
+  it("stops a run at an hour that is high in the opposite direction", () => {
+    const m = setup({ 16: 2800, 17: 3500, 18: 2400 }, { 16: 1600, 17: 6000, 18: 5500 });
+    expect(forecastHour(m, "2026-03-14", 16).flag).toBeNull(); // trend high, run is last-year high
+    expect(forecastHour(m, "2026-03-14", 17).flag).not.toBeNull(); // touches the strict hour 18
+  });
+
+  it("does not flag hours on a holiday", () => {
+    // 2026-12-24 is Christmas Eve: last year carries 85% by design
+    const m = setup({ 18: 1000 }, { 18: 5000 }, "2026-12-24");
+    m.set(salesKey("2026-12-17", 18), 1000);
+    expect(forecastHour(m, "2026-12-24", 18).flag).toBeNull();
+  });
+});

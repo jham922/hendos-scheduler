@@ -1,5 +1,6 @@
 import { parseCsv } from "./csv";
 import { isManagerJob, normalizePosition } from "./positions";
+import { shiftOf, type ShiftKind } from "../shifts";
 
 export type GridShift = {
   date: string;
@@ -8,7 +9,7 @@ export type GridShift = {
   position: string;
   start_min: number;
   end_min: number; // past 1440 runs past midnight
-  shift: "day" | "night";
+  shift: ShiftKind;
   note: string | null;
 };
 export type GridUnavailable = {
@@ -45,8 +46,7 @@ function range(head: string): [number, number] {
   return [start, end];
 }
 
-/** Standard day/night split: a shift starting before 3:00p is a day shift. */
-export const shiftOf = (startMin: number): "day" | "night" => (startMin < 15 * 60 ? "day" : "night");
+export { shiftOf };
 
 /**
  * Sling "shifts export": a weekly grid. The first row is the dates, then

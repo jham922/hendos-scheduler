@@ -30,14 +30,17 @@ async function main() {
     console.log(`  ${d}  ${label.padEnd(20)} ${loaded.has(d) ? `loaded, $${loaded.get(d)!.toFixed(0)} net` : "MISSING"}`);
   }
   console.log("\nhour  trend    last yr  forecast");
+  const flags: string[] = [];
   let total = 0;
   for (let h = 0; h < 30; h++) {
     const f = forecastHour(sales, date, h);
-    if (f.forecast === null) continue;
+    if (f.forecast === null || (f.forecast === 0 && !f.trendValue && !f.lastYearValue)) continue; // hours with no sales ever
     total += f.forecast;
     const n = (v: number | null) => (v === null ? "-" : v.toFixed(0)).padStart(7);
-    console.log(`${String(h).padStart(4)} ${n(f.trendValue)}  ${n(f.lastYearValue)}  ${n(f.forecast)}`);
+    console.log(`${String(h).padStart(4)} ${n(f.trendValue)}  ${n(f.lastYearValue)}  ${n(f.forecast)}${f.flag ? "  *" : ""}`);
+    if (f.flag) flags.push(`  hour ${h}: ${f.flag}`);
   }
+  if (flags.length) console.log(`\n* Unusual:\n${flags.join("\n")}`);
   console.log(`\nDay total forecast: $${total.toFixed(0)}`);
 }
 

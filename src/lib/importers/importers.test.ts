@@ -26,9 +26,9 @@ describe("parseToastSales", () => {
       [24, 130],
     ]);
   });
-  it("rejects an Hour of day outside 0-23 and blank sales", () => {
-    const { rows, rejected } = parseToastSales("Hour of day,Net sales\n24,10\nx,5\n9,\n", "2026-11-28");
-    expect(rows).toEqual([]);
+  it("rejects an Hour of day outside 0-23 or unreadable sales, and reads a blank as $0", () => {
+    const { rows, rejected } = parseToastSales("Hour of day,Net sales\n24,10\nx,5\n9,\n10,abc\n", "2026-11-28");
+    expect(rows).toEqual([{ business_date: "2026-11-28", hour: 9, net_sales: 0 }]);
     expect(rejected).toHaveLength(3);
   });
   it("rejects rows when there is no business date", () => {

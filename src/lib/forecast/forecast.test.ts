@@ -112,3 +112,44 @@ describe("shiftRevenue", () => {
     expect(shiftRevenue(new Map(), "2026-12-25", 630, 1050)).toBeNull();
   });
 });
+
+describe("missing hours and unusual sources", () => {
+  const day = (m: SalesLookup, date: string, hours: Record<number, number>) =>
+    Object.entries(hours).forEach(([h, v]) => m.set(salesKey(date, Number(h)), v));
+
+  it("counts a missing hour as $0 on a loaded day, and skips a day that was never loaded", () => {
+    const m: SalesLookup = new Map();
+    day(m, "2026-03-07", { 10: 40, 12: 100 }); // week 1: hour 10 has sales
+    day(m, "2026-02-28", { 12: 100 }); // week 2: loaded, no hour 10 row => $0
+    // weeks 3 and 4 never loaded => skipped
+    expect(forecastHour(m, "2026-03-14", 10).forecast).toBe(20);
+    expect(forecastHour(m, "2026-03-14", 12).forecast).toBe(100);
+    expect(forecastHour(m, "2026-03-14", 15).forecast).toBe(0);
+  });
+
+  it("uses $0 for last year when that day is loaded without the hour", () => {
+    const m: SalesLookup = new Map();
+    day(m, "2026-03-07", { 12: 100 });
+    day(m, "2025-03-14", { 13: 50 });
+    const f = forecastHour(m, "2026-03-14", 12);
+    expect(f.lastYearValue).toBe(0);
+    expect(f.forecast).toBeCloseTo(0.65 * 100);
+  });
+
+  it("flags a source far above the other without changing the forecast", () => {
+    const m: SalesLookup = new Map();
+    day(m, "2026-03-07", { 18: 3000 });
+    day(m, "2025-03-14", { 18: 8000 });
+    const f = forecastHour(m, "2026-03-14", 18);
+    expect(f.flag).toMatch(/last year \(\$8000\) is 2\.7x the 4-week trend \(\$3000\)/);
+    expect(f.forecast).toBeCloseTo(0.65 * 3000 + 0.35 * 8000);
+  });
+
+  it("does not flag small differences or small dollar gaps", () => {
+    const m: SalesLookup = new Map();
+    day(m, "2026-03-07", { 18: 3000, 10: 20 });
+    day(m, "2025-03-14", { 18: 4000, 10: 200 });
+    expect(forecastHour(m, "2026-03-14", 18).flag).toBeNull(); // gap $1000 but ratio 1.3
+    expect(forecastHour(m, "2026-03-14", 10).flag).toBeNull(); // ratio 10 but gap $180
+  });
+});

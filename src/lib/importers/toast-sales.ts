@@ -33,7 +33,8 @@ export function parseToastSales(text: string, businessDate?: string): ImportResu
     if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return result.rejected.push({ line, reason: "No business date (pass YYYY-MM-DD)" });
     }
-    const sales = Number(r[iSales]);
+    const raw = r[iSales]?.trim() ?? "";
+    const sales = raw === "" ? 0 : Number(raw); // a blank cell is an hour with no sales
     let hour: number | null = null;
     if (iTime >= 0) {
       const m = /^(\d{1,2}):00\s*([AP]M)$/i.exec(r[iTime]?.trim() ?? "");
@@ -42,7 +43,7 @@ export function parseToastSales(text: string, businessDate?: string): ImportResu
       const h = r[iHour]?.trim() ?? "";
       if (/^\d{1,2}$/.test(h) && Number(h) <= 23) hour = Number(h);
     }
-    if (hour === null || r[iSales]?.trim() === "" || Number.isNaN(sales)) {
+    if (hour === null || Number.isNaN(sales)) {
       return result.rejected.push({ line, reason: `Unreadable row: ${r.slice(0, 2).join(",")}` });
     }
     if (hour < 5) hour += 24; // after-midnight hours roll into the previous business day
